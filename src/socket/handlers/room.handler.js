@@ -44,14 +44,7 @@ export const registerRoomHandlers = (io, socket) => {
         .filter(Boolean)
         .map((u) => ({ id: u.id, username: u.username }));
 
-      // Notificar a los demás
-      socket.to(roomId).emit('room:user-joined', {
-        user: { id: userId, username },
-        roomId,
-      });
-
-      callback?.({
-        success: true,
+      const roomPayload = {
         room: { id: room._id, name: room.name, description: room.description },
         users: usersInRoom,
         history: history.reverse().map((m) => ({
@@ -60,7 +53,19 @@ export const registerRoomHandlers = (io, socket) => {
           content: m.content,
           timestamp: m.createdAt,
         })),
+      };
+
+      // Emitir evento room:joined al cliente que se une (según spec)
+      socket.emit('room:joined', roomPayload);
+
+      // Notificar a los demás usuarios de la sala
+      socket.to(roomId).emit('room:user-joined', {
+        user: { id: userId, username },
+        roomId,
       });
+
+      // Acknowledgement para compatibilidad con clientes que usen callback
+      callback?.({ success: true, ...roomPayload });
     } catch (error) {
       console.error('[room:join] Error:', error.message);
       callback?.({ success: false, error: 'Error al unirse a la sala' });

@@ -16,7 +16,9 @@ export const validate = (schema) => (req, res, next) => {
     return res.status(400).json({ errors });
   }
 
-  // Sobreescribir con los valores parseados (trim, lowercase, etc.)
-  req.body = result.data.body ?? req.body;
+  // Sobreescribir con los valores parseados (trim, lowercase, coerciones, etc.)
+  if (result.data.body !== undefined) req.body = result.data.body;
+  if (result.data.query !== undefined) req.query = result.data.query;
+  if (result.data.params !== undefined) req.params = result.data.params;
   next();
 };

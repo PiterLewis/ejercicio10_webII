@@ -411,6 +411,19 @@
       }
     });
 
+    // Confirmación de unión a sala (evento según spec)
+    socket.on('room:joined', (data) => {
+      const userCount = data.users.length;
+      document.getElementById('users-in-room').textContent =
+        `${userCount} usuario${userCount !== 1 ? 's' : ''}`;
+
+      if (data.history && data.history.length > 0) {
+        appendSystemMessage('--- Historial de mensajes ---');
+        data.history.forEach(appendMessage);
+        appendSystemMessage('--- Fin del historial ---');
+      }
+    });
+
     // Eventos de sala
     socket.on('room:user-joined', (data) => {
       if (data.roomId === currentRoomId) {
@@ -481,21 +494,10 @@
       document.getElementById('message-input').disabled = false;
       document.getElementById('send-btn').disabled = false;
 
+      // El servidor emite room:joined con sala, usuarios e historial
       socket.emit('room:join', { roomId }, (response) => {
-        if (!response.success) {
+        if (response && !response.success) {
           appendSystemMessage('Error al unirse: ' + response.error);
-          return;
-        }
-
-        const userCount = response.users.length;
-        document.getElementById('users-in-room').textContent =
-          `${userCount} usuario${userCount !== 1 ? 's' : ''}`;
-
-        // Mostrar historial
-        if (response.history.length > 0) {
-          appendSystemMessage('--- Historial de mensajes ---');
-          response.history.forEach(appendMessage);
-          appendSystemMessage('--- Fin del historial ---');
         }
       });
     }

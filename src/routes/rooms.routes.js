@@ -5,7 +5,7 @@ import { Router } from 'express';
 import { listRooms, createRoom, getRoomMessages } from '../controllers/rooms.controller.js';
 import { authMiddleware } from '../middleware/auth.middleware.js';
 import { validate } from '../middleware/validate.middleware.js';
-import { createRoomSchema } from '../schemas/room.schema.js';
+import { createRoomSchema, paginationSchema } from '../schemas/room.schema.js';
 
 const router = Router();
 
@@ -91,6 +91,6 @@ router.post('/', authMiddleware, validate(createRoomSchema), createRoom);
  *       404:
  *         description: Sala no encontrada
  */
-router.get('/:id/messages', authMiddleware, getRoomMessages);
+router.get('/:id/messages', authMiddleware, validate(paginationSchema), getRoomMessages);
 
 export default router;

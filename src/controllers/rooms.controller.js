@@ -41,8 +41,8 @@ export const createRoom = async (req, res) => {
 export const getRoomMessages = async (req, res) => {
   try {
     const { id } = req.params;
-    const limit = Math.min(parseInt(req.query.limit) || 50, 100);
-    const page = parseInt(req.query.page) || 1;
+    // page y limit ya vienen validados y convertidos a número por paginationSchema
+    const { page, limit } = req.query;
     const skip = (page - 1) * limit;
 
     const room = await Room.findById(id);

@@ -17,3 +17,18 @@ export const createRoomSchema = z.object({
       .optional(),
   }),
 });
+
+export const paginationSchema = z.object({
+  query: z.object({
+    page: z
+      .string()
+      .optional()
+      .transform((val) => (val ? parseInt(val, 10) : 1))
+      .pipe(z.number().int().min(1, 'La página debe ser mayor a 0')),
+    limit: z
+      .string()
+      .optional()
+      .transform((val) => (val ? parseInt(val, 10) : 50))
+      .pipe(z.number().int().min(1).max(100, 'El límite máximo es 100')),
+  }),
+});
