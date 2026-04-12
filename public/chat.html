@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat en Tiempo Real</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f0f2f5;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      background: #1a1a2e;
+      color: white;
+      padding: .8rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header h1 { font-size: 1.1rem; }
+
+    #user-info { font-size: .85rem; opacity: .8; }
+
+    #logout-btn {
+      background: #dc3545;
+      color: white;
+      border: none;
+      padding: .35rem .8rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: .85rem;
+    }
+
+    /* Layout principal */
+    .layout {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* Panel de salas */
+    .sidebar {
+      width: 260px;
+      background: white;
+      border-right: 1px solid #ddd;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-header {
+      padding: .8rem 1rem;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+    }
+
+    #create-room-btn {
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: .3rem .7rem;
+      cursor: pointer;
+      font-size: .8rem;
+    }
+
+    #create-room-btn:hover { background: #0056b3; }
+
+    #rooms-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: .5rem;
+    }
+
+    .room-item {
+      padding: .6rem .8rem;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-bottom: .25rem;
+      font-size: .9rem;
+      color: #333;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .room-item:hover { background: #f5f5f5; }
+    .room-item.active { background: #e3f2fd; color: #007bff; font-weight: 600; }
+
+    /* Panel de chat */
+    .chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: white;
+    }
+
+    .chat-header {
+      padding: .8rem 1rem;
+      border-bottom: 1px solid #eee;
+      font-weight: 600;
+      color: #333;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+
+    #users-in-room {
+      font-size: .75rem;
+      color: #888;
+      font-weight: 400;
+    }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: .5rem;
+    }
+
+    .msg {
+      max-width: 70%;
+      padding: .5rem .8rem;
+      border-radius: 8px;
+      font-size: .9rem;
+      line-height: 1.4;
+    }
+
+    .msg.own {
+      align-self: flex-end;
+      background: #007bff;
+      color: white;
+    }
+
+    .msg.other {
+      align-self: flex-start;
+      background: #f0f2f5;
+      color: #333;
+    }
+
+    .msg.system {
+      align-self: center;
+      background: none;
+      color: #999;
+      font-size: .8rem;
+      font-style: italic;
+    }
+
+    .msg-meta {
+      font-size: .75rem;
+      opacity: .7;
+      margin-bottom: .2rem;
+    }
+
+    #typing-indicator {
+      padding: .3rem 1rem;
+      font-size: .8rem;
+      color: #888;
+      font-style: italic;
+      min-height: 1.5rem;
+    }
+
+    /* Formulario de envío */
+    #message-form {
+      padding: .8rem;
+      border-top: 1px solid #eee;
+      display: flex;
+      gap: .5rem;
+    }
+
+    #message-input {
+      flex: 1;
+      padding: .6rem .8rem;
+      border: 1px solid #ddd;
+      border-radius: 20px;
+      font-size: .95rem;
+      outline: none;
+    }
+
+    #message-input:focus { border-color: #007bff; }
+    #message-input:disabled { background: #f5f5f5; }
+
+    #send-btn {
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 20px;
+      padding: .6rem 1.2rem;
+      cursor: pointer;
+      font-size: .9rem;
+    }
+
+    #send-btn:hover { background: #0056b3; }
+    #send-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+    /* Panel de usuarios online */
+    .online-panel {
+      width: 180px;
+      background: #fafafa;
+      border-left: 1px solid #ddd;
+      padding: .8rem;
+    }
+
+    .online-panel h3 {
+      font-size: .85rem;
+      color: #888;
+      margin-bottom: .5rem;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+
+    .online-user {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .3rem 0;
+      font-size: .85rem;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #28a745;
+      flex-shrink: 0;
+    }
+
+    /* Modal crear sala */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.4);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: white;
+      border-radius: 8px;
+      padding: 1.5rem;
+      width: 360px;
+      box-shadow: 0 4px 20px rgba(0,0,0,.2);
+    }
+
+    .modal h2 { margin-bottom: 1rem; font-size: 1.1rem; }
+
+    .modal input, .modal textarea {
+      width: 100%;
+      padding: .6rem .8rem;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: .95rem;
+      margin-bottom: .8rem;
+      font-family: inherit;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: .5rem;
+      justify-content: flex-end;
+      margin-top: .5rem;
+    }
+
+    .modal-actions button {
+      padding: .5rem 1rem;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: .9rem;
+    }
+
+    #modal-cancel { background: #eee; }
+    #modal-submit { background: #007bff; color: white; }
+    #modal-submit:hover { background: #0056b3; }
+
+    .placeholder-msg {
+      text-align: center;
+      color: #aaa;
+      margin: auto;
+      font-size: .95rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>💬 Chat en Tiempo Real</h1>
+    <span id="user-info">Cargando...</span>
+    <button id="logout-btn">Cerrar sesión</button>
+  </header>
+
+  <div class="layout">
+    <!-- Sidebar de salas -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <span>Salas</span>
+        <button id="create-room-btn">+ Nueva</button>
+      </div>
+      <div id="rooms-list">
+        <p style="padding:.5rem;color:#aaa;font-size:.85rem">Cargando salas...</p>
+      </div>
+    </aside>
+
+    <!-- Área de chat -->
+    <main class="chat-area">
+      <div class="chat-header">
+        <span id="current-room-name">Selecciona una sala</span>
+        <span id="users-in-room"></span>
+      </div>
+      <div id="messages">
+        <p class="placeholder-msg">Únete a una sala para empezar a chatear</p>
+      </div>
+      <div id="typing-indicator"></div>
+      <form id="message-form">
+        <input
+          type="text"
+          id="message-input"
+          placeholder="Escribe un mensaje..."
+          autocomplete="off"
+          disabled
+        />
+        <button type="submit" id="send-btn" disabled>Enviar</button>
+      </form>
+    </main>
+
+    <!-- Panel de usuarios online -->
+    <aside class="online-panel">
+      <h3>Online</h3>
+      <div id="online-users"></div>
+    </aside>
+  </div>
+
+  <!-- Modal crear sala -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal">
+      <h2>Crear sala</h2>
+      <input type="text" id="modal-name" placeholder="Nombre de la sala" maxlength="50">
+      <textarea id="modal-desc" placeholder="Descripción (opcional)" rows="2" maxlength="200"></textarea>
+      <div class="modal-actions">
+        <button id="modal-cancel">Cancelar</button>
+        <button id="modal-submit">Crear</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script>
+    // Verificar autenticación
+    const token = localStorage.getItem('chat_token');
+    const user = JSON.parse(localStorage.getItem('chat_user') || 'null');
+
+    if (!token || !user) {
+      window.location.href = '/';
+    }
+
+    document.getElementById('user-info').textContent = `@${user.username}`;
+
+    let currentRoomId = null;
+    let typingTimeout = null;
+    const onlineUsersMap = new Map();
+
+    // ===== Socket.IO =====
+    const socket = io({ auth: { token: `Bearer ${token}` } });
+
+    socket.on('connect', () => {
+      console.log('Conectado al servidor');
+      loadRooms();
+    });
+
+    socket.on('connect_error', (err) => {
+      console.error('Error de conexión:', err.message);
+      if (err.message.includes('Token')) {
+        logout();
+      }
+    });
+
+    socket.on('disconnect', () => {
+      appendSystemMessage('Desconectado del servidor');
+    });
+
+    // Mensajes de chat
+    socket.on('chat:message', (data) => {
+      if (data.roomId === currentRoomId) {
+        appendMessage(data);
+      }
+    });
+
+    // Indicador de escritura
+    socket.on('chat:typing', (data) => {
+      if (data.roomId === currentRoomId) {
+        const indicator = document.getElementById('typing-indicator');
+        indicator.textContent = `${data.user.username} está escribiendo...`;
+        clearTimeout(typingTimeout);
+        typingTimeout = setTimeout(() => { indicator.textContent = ''; }, 2500);
+      }
+    });
+
+    // Eventos de sala
+    socket.on('room:user-joined', (data) => {
+      if (data.roomId === currentRoomId) {
+        appendSystemMessage(`${data.user.username} se unió a la sala`);
+      }
+    });
+
+    socket.on('room:user-left', (data) => {
+      if (data.roomId === currentRoomId) {
+        appendSystemMessage(`${data.user.username} salió de la sala`);
+      }
+    });
+
+    // Presencia
+    socket.on('user:online', (data) => {
+      onlineUsersMap.set(data.userId, data.username);
+      renderOnlineUsers();
+    });
+
+    socket.on('user:offline', (data) => {
+      onlineUsersMap.delete(data.userId);
+      renderOnlineUsers();
+    });
+
+    // ===== REST: Cargar salas =====
+    async function loadRooms() {
+      const res = await fetch('/api/rooms', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      renderRooms(data.rooms || []);
+    }
+
+    function renderRooms(rooms) {
+      const list = document.getElementById('rooms-list');
+      if (!rooms.length) {
+        list.innerHTML = '<p style="padding:.5rem;color:#aaa;font-size:.85rem">Sin salas aún</p>';
+        return;
+      }
+      list.innerHTML = rooms.map((r) =>
+        `<div class="room-item" data-id="${r._id}" data-name="${r.name}">
+          <span>${r.name}</span>
+        </div>`
+      ).join('');
+
+      list.querySelectorAll('.room-item').forEach((el) => {
+        el.addEventListener('click', () => joinRoom(el.dataset.id, el.dataset.name));
+      });
+    }
+
+    // ===== Unirse a sala =====
+    function joinRoom(roomId, roomName) {
+      if (currentRoomId === roomId) return;
+
+      // Salir de la sala actual
+      if (currentRoomId) {
+        socket.emit('room:leave', { roomId: currentRoomId });
+      }
+
+      currentRoomId = roomId;
+
+      document.querySelectorAll('.room-item').forEach((el) => {
+        el.classList.toggle('active', el.dataset.id === roomId);
+      });
+
+      document.getElementById('current-room-name').textContent = `# ${roomName}`;
+      document.getElementById('messages').innerHTML = '';
+      document.getElementById('message-input').disabled = false;
+      document.getElementById('send-btn').disabled = false;
+
+      socket.emit('room:join', { roomId }, (response) => {
+        if (!response.success) {
+          appendSystemMessage('Error al unirse: ' + response.error);
+          return;
+        }
+
+        const userCount = response.users.length;
+        document.getElementById('users-in-room').textContent =
+          `${userCount} usuario${userCount !== 1 ? 's' : ''}`;
+
+        // Mostrar historial
+        if (response.history.length > 0) {
+          appendSystemMessage('--- Historial de mensajes ---');
+          response.history.forEach(appendMessage);
+          appendSystemMessage('--- Fin del historial ---');
+        }
+      });
+    }
+
+    // ===== Enviar mensaje =====
+    document.getElementById('message-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('message-input');
+      const content = input.value.trim();
+
+      if (!content || !currentRoomId) return;
+
+      socket.emit('chat:message', { roomId: currentRoomId, content }, (res) => {
+        if (!res?.success) {
+          console.error('Error al enviar:', res?.error);
+        }
+      });
+
+      input.value = '';
+    });
+
+    // Indicador de escritura al escribir
+    document.getElementById('message-input').addEventListener('input', () => {
+      if (!currentRoomId) return;
+      socket.emit('chat:typing', { roomId: currentRoomId });
+    });
+
+    // ===== Crear sala =====
+    document.getElementById('create-room-btn').addEventListener('click', () => {
+      document.getElementById('modal-overlay').classList.add('open');
+      document.getElementById('modal-name').focus();
+    });
+
+    document.getElementById('modal-cancel').addEventListener('click', closeModal);
+
+    document.getElementById('modal-submit').addEventListener('click', async () => {
+      const name = document.getElementById('modal-name').value.trim();
+      const description = document.getElementById('modal-desc').value.trim();
+
+      if (!name) return;
+
+      const res = await fetch('/api/rooms', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ name, description }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        closeModal();
+        await loadRooms();
+        joinRoom(data.room._id, data.room.name);
+      } else {
+        alert(data.error || 'Error al crear la sala');
+      }
+    });
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.remove('open');
+      document.getElementById('modal-name').value = '';
+      document.getElementById('modal-desc').value = '';
+    }
+
+    // ===== Render helpers =====
+    function appendMessage(msg) {
+      const messagesEl = document.getElementById('messages');
+      const isOwn = msg.user.id === user._id || msg.user.username === user.username;
+      const time = new Date(msg.timestamp).toLocaleTimeString();
+
+      const div = document.createElement('div');
+      div.className = `msg ${isOwn ? 'own' : 'other'}`;
+      div.innerHTML = `
+        <div class="msg-meta">${isOwn ? 'Tú' : msg.user.username} · ${time}</div>
+        ${escapeHtml(msg.content)}
+      `;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function appendSystemMessage(text) {
+      const messagesEl = document.getElementById('messages');
+      const div = document.createElement('div');
+      div.className = 'msg system';
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function renderOnlineUsers() {
+      const container = document.getElementById('online-users');
+      if (!onlineUsersMap.size) {
+        container.innerHTML = '<p style="font-size:.8rem;color:#aaa">Nadie online</p>';
+        return;
+      }
+      container.innerHTML = Array.from(onlineUsersMap.values()).map((username) =>
+        `<div class="online-user"><span class="dot"></span>${username}</div>`
+      ).join('');
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function logout() {
+      localStorage.removeItem('chat_token');
+      localStorage.removeItem('chat_user');
+      window.location.href = '/';
+    }
+
+    document.getElementById('logout-btn').addEventListener('click', logout);
+  </script>
+</body>
+</html>
