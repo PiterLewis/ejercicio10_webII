@@ -1,0 +1,13 @@
+// src/routes/index.js
+// Router principal que agrupa todas las rutas
+
+import { Router } from 'express';
+import authRoutes from './auth.routes.js';
+import roomsRoutes from './rooms.routes.js';
+
+const router = Router();
+
+router.use('/auth', authRoutes);
+router.use('/rooms', roomsRoutes);
+
+export default router;
