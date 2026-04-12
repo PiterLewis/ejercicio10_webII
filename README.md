@@ -130,8 +130,15 @@ const socket = io('http://localhost:3000', {
 
 ## Tests
 
+Los tests usan Jest + Supertest y se conectan a una instancia MongoDB de test.
+Asegúrate de tener `MONGODB_URI` en el entorno (o MongoDB corriendo en localhost:27017).
+
 ```bash
+# Con .env configurado
 npm test
+
+# O pasando la URI directamente
+MONGODB_URI=mongodb://localhost:27017/chat npm test
 ```
 
-Los tests usan `mongodb-memory-server` para no requerir una instancia MongoDB real.
+Los tests crean bases de datos separadas (`chat_test_auth`, `chat_test_rooms`) y las eliminan al terminar.

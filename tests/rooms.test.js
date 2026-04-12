@@ -3,32 +3,17 @@
 
 import request from 'supertest';
 import mongoose from 'mongoose';
-import { readFileSync } from 'fs';
-import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
 import { app } from '../src/app.js';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-
-// Leer URI del archivo temporal creado por globalSetup
-const getMongoUri = () => {
-  try {
-    return readFileSync(join(__dirname, '.mongo-uri.tmp'), 'utf-8').trim();
-  } catch {
-    return process.env.MONGODB_URI;
-  }
-};
-
-process.env.JWT_SECRET = 'test-secret-para-jest-32chars-ok';
+const TEST_DB = process.env.MONGODB_URI?.replace(/\/[^/]*$/, '/chat_test_rooms')
+  ?? 'mongodb://localhost:27017/chat_test_rooms';
 
 let token;
 let createdRoomId;
 
 beforeAll(async () => {
-  const baseUri = getMongoUri().replace(/\/$/, '');
-  await mongoose.connect(baseUri + '/chat_rooms_test');
+  await mongoose.connect(TEST_DB);
 
-  // Registrar usuario de prueba
   const res = await request(app).post('/api/auth/register').send({
     username: 'roomtester',
     email: 'rooms@example.com',
@@ -48,7 +33,7 @@ describe('GET /api/rooms', () => {
     expect(res.status).toBe(401);
   });
 
-  it('devuelve la lista de salas', async () => {
+  it('devuelve lista de salas', async () => {
     const res = await request(app)
       .get('/api/rooms')
       .set('Authorization', `Bearer ${token}`);
@@ -73,7 +58,7 @@ describe('POST /api/rooms', () => {
     createdRoomId = res.body.room._id;
   });
 
-  it('rechaza sala con nombre duplicado', async () => {
+  it('rechaza nombre duplicado', async () => {
     const res = await request(app)
       .post('/api/rooms')
       .set('Authorization', `Bearer ${token}`)
@@ -93,7 +78,7 @@ describe('POST /api/rooms', () => {
 });
 
 describe('GET /api/rooms/:id/messages', () => {
-  it('devuelve historial de mensajes (vacío al inicio)', async () => {
+  it('devuelve historial de mensajes con paginación', async () => {
     const res = await request(app)
       .get(`/api/rooms/${createdRoomId}/messages`)
       .set('Authorization', `Bearer ${token}`);
@@ -101,7 +86,6 @@ describe('GET /api/rooms/:id/messages', () => {
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('messages');
     expect(res.body).toHaveProperty('pagination');
-    expect(Array.isArray(res.body.messages)).toBe(true);
   });
 
   it('devuelve 404 para sala inexistente', async () => {

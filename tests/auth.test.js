@@ -3,27 +3,13 @@
 
 import request from 'supertest';
 import mongoose from 'mongoose';
-import { readFileSync } from 'fs';
-import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
 import { app } from '../src/app.js';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-
-// Leer URI del archivo temporal creado por globalSetup
-const getMongoUri = () => {
-  try {
-    return readFileSync(join(__dirname, '.mongo-uri.tmp'), 'utf-8').trim();
-  } catch {
-    return process.env.MONGODB_URI;
-  }
-};
-
-process.env.JWT_SECRET = 'test-secret-para-jest-32chars-ok';
+const TEST_DB = process.env.MONGODB_URI?.replace(/\/[^/]*$/, '/chat_test_auth')
+  ?? 'mongodb://localhost:27017/chat_test_auth';
 
 beforeAll(async () => {
-  const baseUri = getMongoUri().replace(/\/$/, '');
-  await mongoose.connect(baseUri + '/chat_auth_test');
+  await mongoose.connect(TEST_DB);
 });
 
 afterAll(async () => {
@@ -55,7 +41,7 @@ describe('POST /api/auth/register', () => {
     expect(res.status).toBe(409);
   });
 
-  it('rechaza registro con datos inválidos', async () => {
+  it('rechaza datos inválidos (email mal formado, contraseña corta)', async () => {
     const res = await request(app).post('/api/auth/register').send({
       username: 'u',
       email: 'no-es-un-email',
