@@ -1,0 +1,65 @@
+### Variables
+@baseUrl = http://localhost:3000
+@token = Bearer <pega_aqui_tu_token>
+
+### ===== AUTH =====
+
+### Registro de usuario
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "alice",
+  "email": "alice@example.com",
+  "password": "secret123"
+}
+
+###
+
+### Login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "alice@example.com",
+  "password": "secret123"
+}
+
+###
+
+### Perfil del usuario autenticado
+GET {{baseUrl}}/api/auth/me
+Authorization: {{token}}
+
+###
+
+### ===== ROOMS =====
+
+### Listar salas
+GET {{baseUrl}}/api/rooms
+Authorization: {{token}}
+
+###
+
+### Crear sala
+POST {{baseUrl}}/api/rooms
+Content-Type: application/json
+Authorization: {{token}}
+
+{
+  "name": "General",
+  "description": "Sala de conversación general"
+}
+
+###
+
+### Historial de mensajes de una sala
+GET {{baseUrl}}/api/rooms/ROOM_ID/messages
+Authorization: {{token}}
+
+###
+
+### ===== DOCS =====
+
+### Swagger UI
+GET {{baseUrl}}/api-docs
